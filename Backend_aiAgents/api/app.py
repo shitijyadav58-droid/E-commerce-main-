@@ -1,0 +1,24 @@
+﻿from fastapi import FastAPI
+
+from api.routers.product_router import router as product_router
+from api.routers.inventory_router import router as inventory_router
+from api.routers.order_router import router as order_router
+from api.routers.tracking_router import router as tracking_router
+from api.routers.chat_router import router as chat_router
+from api.routers.payment_router import router as payment_router
+from api.routers.aiops_router import router as aiops_router
+from core.logging import configure_logging
+
+
+def create_app() -> FastAPI:
+    configure_logging()
+
+    app = FastAPI(title="Supply Chain POC")
+    app.include_router(product_router)
+    app.include_router(inventory_router)
+    app.include_router(order_router)
+    app.include_router(tracking_router)
+    app.include_router(chat_router)
+    app.include_router(payment_router)
+    app.include_router(aiops_router)
+    return app

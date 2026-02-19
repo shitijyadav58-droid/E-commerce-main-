@@ -1,0 +1,19 @@
+﻿from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+
+    mongo_uri: str = "mongodb://localhost:27017"
+    mongo_db: str = "supplychain"
+
+    blockchain_enabled: bool = False
+    web3_provider_url: str | None = None
+
+    openai_api_key: str | None = None
+    openai_model: str = "gpt-5"
+
+    log_level: str = "INFO"
+
+
+settings = Settings()

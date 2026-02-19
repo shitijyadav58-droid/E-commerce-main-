@@ -1,0 +1,56 @@
+[
+  {
+    "code": "WH-N",
+    "name": "North Distribution Center",
+    "region": "North",
+    "capacity_units": 10000,
+    "current_utilization": 0,
+    "category_limits": { "phones": 200, "laptops": 300, "grocery": 3000, "fashion": 2000 },
+    "category_utilization": { "phones": 0, "laptops": 0, "grocery": 0, "fashion": 0 }
+  },
+  {
+    "code": "WH-S",
+    "name": "South Distribution Center",
+    "region": "South",
+    "capacity_units": 4000,
+    "current_utilization": 0,
+    "category_limits": { "phones": 100, "laptops": 150, "grocery": 1200, "fashion": 900 },
+    "category_utilization": { "phones": 0, "laptops": 0, "grocery": 0, "fashion": 0 }
+  },
+  {
+    "code": "WH-E",
+    "name": "East Distribution Center",
+    "region": "East",
+    "capacity_units": 8000,
+    "current_utilization": 0,
+    "category_limits": { "phones": 160, "laptops": 240, "grocery": 2400, "fashion": 1600 },
+    "category_utilization": { "phones": 0, "laptops": 0, "grocery": 0, "fashion": 0 }
+  },
+  {
+    "code": "WH-W",
+    "name": "West Distribution Center",
+    "region": "West",
+    "capacity_units": 6000,
+    "current_utilization": 0,
+    "category_limits": { "phones": 120, "laptops": 180, "grocery": 1800, "fashion": 1200 },
+    "category_utilization": { "phones": 0, "laptops": 0, "grocery": 0, "fashion": 0 }
+  },
+  {
+    "code": "WH-C",
+    "name": "Central Distribution Center",
+    "region": "Central",
+    "capacity_units": 12000,
+    "current_utilization": 0,
+    "category_limits": { "phones": 250, "laptops": 350, "grocery": 3500, "fashion": 2500 },
+    "category_utilization": { "phones": 0, "laptops": 0, "grocery": 0, "fashion": 0 }
+  },
+  {
+    "code": "WH-NE",
+    "name": "Northeast Distribution Center",
+    "region": "Northeast",
+    "capacity_units": 5000,
+    "current_utilization": 0,
+    "category_limits": { "phones": 110, "laptops": 170, "grocery": 1500, "fashion": 1000 },
+    "category_utilization": { "phones": 0, "laptops": 0, "grocery": 0, "fashion": 0 }
+  }
+]
