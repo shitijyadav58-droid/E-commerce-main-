@@ -1,4 +1,4 @@
-﻿from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pymongo.database import Database
 
 from core.db import get_db
@@ -44,6 +44,8 @@ def get_product_detail(sku: str, db: Database = Depends(get_db)) -> ProductDetai
         sku=item.get("sku", ""),
         name=item.get("name", ""),
         description=item.get("description", ""),
+        price=float(item.get("price", 0)),
+        currency=item.get("currency", "USD"),
         attributes=item.get("attributes", {}),
         total_stock=int(item.get("total_stock", 0)),
         warehouse_distribution=item.get("warehouse_distribution", {}),

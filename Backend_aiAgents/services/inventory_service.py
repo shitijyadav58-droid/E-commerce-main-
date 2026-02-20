@@ -3,6 +3,17 @@ from __future__ import annotations
 from typing import List, Dict, Any
 
 
+def _enrich_with_price(db, item: Dict[str, Any], transformed: Dict[str, Any]) -> None:
+    """Add price/currency from catalog to inventory item."""
+    prod = db.catalog.find_one({"sku": item.get("sku")}, {"_id": 0})
+    if prod:
+        transformed["price"] = float(prod.get("price") or prod.get("attributes", {}).get("price", 0))
+        transformed["currency"] = str(prod.get("currency") or prod.get("attributes", {}).get("currency", "USD"))
+    else:
+        transformed["price"] = 0.0
+        transformed["currency"] = "USD"
+
+
 def list_warehouses(db) -> List[Dict[str, Any]]:
     """List all warehouses with their products from MongoDB."""
     try:
@@ -17,7 +28,6 @@ def list_warehouses(db) -> List[Dict[str, Any]]:
         for item in inventory_items:
             wh_code = item.get("warehouse_code")
             if wh_code:
-                # Transform to match expected format
                 transformed = {
                     "warehouse_code": wh_code,
                     "sku": item.get("sku", ""),
@@ -26,6 +36,7 @@ def list_warehouses(db) -> List[Dict[str, Any]]:
                     "brand": item.get("brand", item.get("product_name", "")),
                     "bin_location": item.get("metadata", {}).get("bin", "") if isinstance(item.get("metadata"), dict) else "",
                 }
+                _enrich_with_price(db, item, transformed)
                 grouped.setdefault(wh_code, []).append(transformed)
         
         # Return warehouses in sorted order
@@ -65,6 +76,7 @@ def get_warehouse(db, warehouse_code: str) -> Dict[str, Any] | None:
                 "brand": item.get("brand", item.get("product_name", "")),
                 "bin_location": item.get("metadata", {}).get("bin", "") if isinstance(item.get("metadata"), dict) else "",
             }
+            _enrich_with_price(db, item, transformed)
             products.append(transformed)
         
         return {
@@ -91,6 +103,7 @@ def get_warehouse_products(db, warehouse_code: str) -> List[Dict[str, Any]]:
                 "brand": item.get("brand", item.get("product_name", "")),
                 "bin_location": item.get("metadata", {}).get("bin", "") if isinstance(item.get("metadata"), dict) else "",
             }
+            _enrich_with_price(db, item, transformed)
             products.append(transformed)
         return products
     except Exception:
@@ -111,6 +124,7 @@ def get_sku_inventory(db, sku: str) -> List[Dict[str, Any]]:
                 "brand": item.get("brand", item.get("product_name", "")),
                 "bin_location": item.get("metadata", {}).get("bin", "") if isinstance(item.get("metadata"), dict) else "",
             }
+            _enrich_with_price(db, item, transformed)
             products.append(transformed)
         return products
     except Exception:

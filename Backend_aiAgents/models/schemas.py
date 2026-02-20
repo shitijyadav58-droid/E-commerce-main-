@@ -1,4 +1,5 @@
-﻿from pydantic import BaseModel, Field
+from enum import Enum
+from pydantic import BaseModel, Field
 from typing import List, Dict, Any, Optional
 from datetime import datetime
 
@@ -104,6 +105,8 @@ class ProductDetail(BaseModel):
     sku: str
     name: str
     description: str
+    price: float
+    currency: str
     attributes: Dict[str, Any]
     total_stock: int
     warehouse_distribution: Dict[str, int]
@@ -133,6 +136,8 @@ class InventoryItem(BaseModel):
     category: str
     brand: str
     bin_location: str
+    price: float = 0.0
+    currency: str = "USD"
 
 
 class WarehouseResponse(BaseModel):
@@ -144,16 +149,36 @@ class WarehousesResponse(BaseModel):
     warehouses: List[WarehouseResponse]
 
 
+class PaymentMethod(str, Enum):
+    CASH_ON_DELIVERY = "cash_on_delivery"
+    STRIPE = "stripe"
+    ETH = "eth"
+    MATIC = "matic"
+
+
+class OrderItem(BaseModel):
+    sku: str
+    quantity: int
+
+
 class OrderCreateRequest(BaseModel):
     sku: str
     quantity: int
     customer_id: str
+    payment_method: str = "cash_on_delivery"  # cash_on_delivery | stripe | eth | matic
+    payment_completed: bool = False  # true if Stripe/ETH/Matic payment already confirmed
+    tx_hash: Optional[str] = None  # for eth/matic
+    stripe_payment_id: Optional[str] = None  # for stripe
+    items: Optional[List[OrderItem]] = None  # multi-item order; if set, overrides sku/quantity
 
 
 class OrderCreateResponse(BaseModel):
-    order_id: str
+    order_id: Optional[str] = None
+    cart_id: Optional[str] = None
     status: str
-    allocated_warehouse: str
+    allocated_warehouse: Optional[str] = None
+    shipment_id: Optional[str] = None
+    message: str = ""  # e.g. "Order confirmed" vs "Added to cart - complete payment to place order"
 
 
 class OrderDetailResponse(BaseModel):
@@ -165,6 +190,27 @@ class OrderDetailResponse(BaseModel):
     allocated_warehouse: str
     shipment_id: str
     payment_status: str
+
+
+class CartItemResponse(BaseModel):
+    sku: str
+    quantity: int
+    name: str
+    price: float
+    currency: str
+
+
+class CartResponse(BaseModel):
+    cart_id: str
+    customer_id: str
+    items: List[CartItemResponse]
+    payment_method: str
+    payment_status: str
+
+
+class CartCheckoutRequest(BaseModel):
+    tx_hash: Optional[str] = None
+    stripe_payment_id: Optional[str] = None
 
 
 class ShipmentTrackingResponse(BaseModel):
@@ -191,6 +237,20 @@ class PaymentStatusResponse(BaseModel):
     network: str
     status: str
     amount_eth: float
+
+
+class PaymentRecordRequest(BaseModel):
+    """Record a crypto payment for testing / webhook."""
+    tx_hash: str
+    network: str  # eth | matic
+    status: str = "confirmed"
+    amount_eth: float = 0.0
+
+
+class StripePaymentRecordRequest(BaseModel):
+    """Record a Stripe payment for testing / webhook."""
+    stripe_payment_id: str
+    status: str = "confirmed"
 
 
 class AIOpsForecastResponse(BaseModel):
