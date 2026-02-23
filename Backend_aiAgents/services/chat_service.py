@@ -1,8 +1,6 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
-from typing import Dict, Any
-
-from services.rag import retrieve_product_info
+from typing import Dict, Any, List
 
 
 def _detect_intent(message: str) -> str:
@@ -16,9 +14,34 @@ def _detect_intent(message: str) -> str:
     return "general_support"
 
 
-def handle_chat(message: str) -> Dict[str, Any]:
+def _retrieve_catalog_context(db, message: str, limit: int = 3) -> List[Dict[str, Any]]:
+    if db is None:
+        return []
+    query = message.strip()
+    if not query:
+        return []
+    try:
+        results = list(
+            db.catalog.find(
+                {
+                    "$or": [
+                        {"name": {"$regex": query, "$options": "i"}},
+                        {"description": {"$regex": query, "$options": "i"}},
+                        {"brand": {"$regex": query, "$options": "i"}},
+                        {"category": {"$regex": query, "$options": "i"}},
+                    ]
+                },
+                {"_id": 0},
+            ).limit(limit)
+        )
+        return results
+    except Exception:
+        return []
+
+
+def handle_chat(db, message: str) -> Dict[str, Any]:
     intent = _detect_intent(message)
-    context = retrieve_product_info(message)
+    context = _retrieve_catalog_context(db, message)
 
     if intent == "order_status":
         reply = "Your order is currently in transit."

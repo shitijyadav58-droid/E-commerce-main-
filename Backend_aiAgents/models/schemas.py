@@ -164,7 +164,7 @@ class OrderItem(BaseModel):
 class OrderCreateRequest(BaseModel):
     sku: str
     quantity: int
-    customer_id: str
+    customer_id: Optional[str] = None
     payment_method: str = "cash_on_delivery"  # cash_on_delivery | stripe | eth | matic
     payment_completed: bool = False  # true if Stripe/ETH/Matic payment already confirmed
     tx_hash: Optional[str] = None  # for eth/matic
@@ -258,3 +258,21 @@ class AIOpsForecastResponse(BaseModel):
     predicted_demand: int
     recommended_warehouse: str
     confidence: float
+
+
+class SignupRequest(BaseModel):
+    email: str
+    password: str
+    name: Optional[str] = None
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class AuthResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    role: str
+    customer_id: Optional[str] = None

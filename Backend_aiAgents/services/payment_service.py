@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Dict, Any
 
+from core.config import settings
+
 
 PAYMENT_METHODS = {"cash_on_delivery", "stripe", "eth", "matic"}
 
@@ -20,8 +22,29 @@ def get_payment_status(db, tx_hash: str) -> Dict[str, Any] | None:
     return None
 
 
+def _get_stripe_client():
+    if not settings.stripe_secret_key:
+        return None
+    try:
+        import stripe  # type: ignore
+    except Exception:
+        return None
+    stripe.api_key = settings.stripe_secret_key
+    return stripe
+
+
 def validate_stripe_payment(db, stripe_payment_id: str) -> bool:
-    """Check if Stripe payment is confirmed. In production, verify via Stripe API."""
+    """Check if Stripe payment is confirmed. Uses Stripe API when key is configured."""
+    stripe = _get_stripe_client()
+    if stripe:
+        try:
+            intent = stripe.PaymentIntent.retrieve(stripe_payment_id)
+            status = intent.get("status") if isinstance(intent, dict) else getattr(intent, "status", None)
+            return status == "succeeded"
+        except Exception:
+            return False
+
+    # Fallback: check recorded payments in MongoDB (e.g., webhook simulation)
     try:
         payment = db.payments.find_one(
             {"stripe_payment_id": stripe_payment_id, "status": "confirmed"},
@@ -29,8 +52,7 @@ def validate_stripe_payment(db, stripe_payment_id: str) -> bool:
         )
         return payment is not None
     except Exception:
-        pass
-    return False
+        return False
 
 
 def validate_crypto_payment(db, tx_hash: str, network: str) -> bool:

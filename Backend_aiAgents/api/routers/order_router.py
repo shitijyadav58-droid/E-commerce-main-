@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pymongo.database import Database
 
 from core.db import get_db
+from core.deps import get_current_user
 from models.schemas import OrderCreateRequest, OrderCreateResponse, OrderDetailResponse
 from services.order_service import create_order, get_order
 
@@ -16,12 +17,24 @@ def _resolve_items(req: OrderCreateRequest) -> list[dict]:
 
 
 @router.post("", response_model=OrderCreateResponse)
-def create(req: OrderCreateRequest, db: Database = Depends(get_db)) -> OrderCreateResponse:
+def create(
+    req: OrderCreateRequest,
+    db: Database = Depends(get_db),
+    user: dict = Depends(get_current_user),
+) -> OrderCreateResponse:
     items = _resolve_items(req)
+    role = user.get("role")
+    if role == "user":
+        customer_id = user.get("customer_id")
+    else:
+        customer_id = req.customer_id or user.get("customer_id")
+    if not customer_id:
+        raise HTTPException(status_code=400, detail="customer_id is required")
+
     result = create_order(
         db,
         items=items,
-        customer_id=req.customer_id,
+        customer_id=customer_id,
         payment_method=req.payment_method,
         payment_completed=req.payment_completed,
         tx_hash=req.tx_hash,
@@ -39,10 +52,16 @@ def create(req: OrderCreateRequest, db: Database = Depends(get_db)) -> OrderCrea
 
 
 @router.get("/{order_id}", response_model=OrderDetailResponse)
-def detail(order_id: str, db: Database = Depends(get_db)) -> OrderDetailResponse:
+def detail(
+    order_id: str,
+    db: Database = Depends(get_db),
+    user: dict = Depends(get_current_user),
+) -> OrderDetailResponse:
     order = get_order(db, order_id)
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
+    if user.get("role") == "user" and order.get("customer_id") != user.get("customer_id"):
+        raise HTTPException(status_code=403, detail="Access denied")
 
     # Backward compat: old orders have sku/quantity at top level
     items = order.get("items")

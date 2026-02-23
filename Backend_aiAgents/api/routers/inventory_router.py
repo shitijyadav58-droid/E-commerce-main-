@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pymongo.database import Database
 
 from core.db import get_db
+from core.deps import require_admin
 from models.schemas import WarehousesResponse, WarehouseResponse, InventoryItem
 from services.inventory_service import list_warehouses, get_warehouse, get_warehouse_products, get_sku_inventory
 
@@ -9,7 +10,10 @@ router = APIRouter(prefix="/api/inventory", tags=["inventory"])
 
 
 @router.get("/warehouses", response_model=WarehousesResponse)
-def warehouses(db: Database = Depends(get_db)) -> WarehousesResponse:
+def warehouses(
+    db: Database = Depends(get_db),
+    _admin: dict = Depends(require_admin),
+) -> WarehousesResponse:
     """List all warehouses with their products."""
     data = list_warehouses(db)
     warehouses_response = [
@@ -23,7 +27,11 @@ def warehouses(db: Database = Depends(get_db)) -> WarehousesResponse:
 
 
 @router.get("/warehouse/{warehouse_code}", response_model=WarehouseResponse)
-def warehouse_detail(warehouse_code: str, db: Database = Depends(get_db)) -> WarehouseResponse:
+def warehouse_detail(
+    warehouse_code: str,
+    db: Database = Depends(get_db),
+    _admin: dict = Depends(require_admin),
+) -> WarehouseResponse:
     """Get warehouse details with products."""
     wh = get_warehouse(db, warehouse_code)
     if not wh:
@@ -35,7 +43,11 @@ def warehouse_detail(warehouse_code: str, db: Database = Depends(get_db)) -> War
 
 
 @router.get("/warehouse/{warehouse_code}/products", response_model=list[InventoryItem])
-def warehouse_products(warehouse_code: str, db: Database = Depends(get_db)) -> list[InventoryItem]:
+def warehouse_products(
+    warehouse_code: str,
+    db: Database = Depends(get_db),
+    _admin: dict = Depends(require_admin),
+) -> list[InventoryItem]:
     """Get all products in a specific warehouse."""
     items = get_warehouse_products(db, warehouse_code)
     if not items:
@@ -49,7 +61,11 @@ def warehouse_products(warehouse_code: str, db: Database = Depends(get_db)) -> l
 
 
 @router.get("/sku/{sku}", response_model=list[InventoryItem])
-def sku_inventory(sku: str, db: Database = Depends(get_db)) -> list[InventoryItem]:
+def sku_inventory(
+    sku: str,
+    db: Database = Depends(get_db),
+    _admin: dict = Depends(require_admin),
+) -> list[InventoryItem]:
     """Get inventory for a specific SKU across all warehouses."""
     items = get_sku_inventory(db, sku)
     if not items:

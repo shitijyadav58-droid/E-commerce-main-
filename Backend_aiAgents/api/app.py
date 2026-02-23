@@ -8,6 +8,7 @@ from api.routers.tracking_router import router as tracking_router
 from api.routers.chat_router import router as chat_router
 from api.routers.payment_router import router as payment_router
 from api.routers.aiops_router import router as aiops_router
+from api.routers.auth_router import router as auth_router
 from core.logging import configure_logging
 
 
@@ -23,4 +24,5 @@ def create_app() -> FastAPI:
     app.include_router(chat_router)
     app.include_router(payment_router)
     app.include_router(aiops_router)
+    app.include_router(auth_router)
     return app

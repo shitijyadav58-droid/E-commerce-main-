@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     openai_api_key: str | None = None
     openai_model: str = "gpt-5"
 
+    jwt_secret: str = "change-me"
+    jwt_algorithm: str = "HS256"
+    jwt_exp_minutes: int = 60
+    stripe_secret_key: str | None = None
+
     log_level: str = "INFO"
 
 
