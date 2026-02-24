@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_exp_minutes: int = 60
     stripe_secret_key: str | None = None
+    stripe_success_url: str = "http://localhost:3000/payment/success"
+    stripe_cancel_url: str = "http://localhost:3000/payment/cancel"
+    stripe_webhook_secret: str | None = None
 
     log_level: str = "INFO"
 

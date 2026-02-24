@@ -213,6 +213,12 @@ class CartCheckoutRequest(BaseModel):
     stripe_payment_id: Optional[str] = None
 
 
+class CartPaymentSessionResponse(BaseModel):
+    cart_id: str
+    checkout_url: str
+    session_id: str
+
+
 class ShipmentTrackingResponse(BaseModel):
     shipment_id: str
     status: str

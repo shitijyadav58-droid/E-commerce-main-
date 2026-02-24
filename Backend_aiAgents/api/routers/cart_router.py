@@ -6,18 +6,27 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pymongo.database import Database
 
 from core.db import get_db
+from core.deps import get_current_user
 from models.schemas import CartResponse, CartItemResponse, CartCheckoutRequest, OrderCreateResponse
+from models.schemas import CartPaymentSessionResponse
 from services.cart_service import get_cart, get_carts_by_customer
 from services.order_service import create_order
+from services.payment_service import create_stripe_checkout_session
 
 router = APIRouter(prefix="/api/cart", tags=["cart"])
 
 
 @router.get("/{cart_id}", response_model=CartResponse)
-def get_cart_by_id(cart_id: str, db: Database = Depends(get_db)) -> CartResponse:
+def get_cart_by_id(
+    cart_id: str,
+    db: Database = Depends(get_db),
+    user: dict = Depends(get_current_user),
+) -> CartResponse:
     cart = get_cart(db, cart_id)
     if not cart:
         raise HTTPException(status_code=404, detail="Cart not found")
+    if user.get("role") == "user" and cart.get("customer_id") != user.get("customer_id"):
+        raise HTTPException(status_code=403, detail="Access denied")
     items = [
         CartItemResponse(
             sku=it.get("sku", ""),
@@ -41,7 +50,10 @@ def get_cart_by_id(cart_id: str, db: Database = Depends(get_db)) -> CartResponse
 def list_carts(
     customer_id: str = Query(..., description="Filter by customer"),
     db: Database = Depends(get_db),
+    user: dict = Depends(get_current_user),
 ) -> List[CartResponse]:
+    if user.get("role") == "user" and customer_id != user.get("customer_id"):
+        raise HTTPException(status_code=403, detail="Access denied")
     carts = get_carts_by_customer(db, customer_id)
     result = []
     for cart in carts:
@@ -72,11 +84,14 @@ def checkout_cart(
     cart_id: str,
     req: CartCheckoutRequest,
     db: Database = Depends(get_db),
+    user: dict = Depends(get_current_user),
 ) -> OrderCreateResponse:
     """Complete payment for a cart and create order + shipment."""
     cart = get_cart(db, cart_id)
     if not cart:
         raise HTTPException(status_code=404, detail="Cart not found")
+    if user.get("role") == "user" and cart.get("customer_id") != user.get("customer_id"):
+        raise HTTPException(status_code=403, detail="Access denied")
 
     payment_method = cart.get("payment_method", "stripe")
     items = [{"sku": it["sku"], "quantity": it["quantity"]} for it in cart.get("items", [])]
@@ -115,4 +130,32 @@ def checkout_cart(
         allocated_warehouse=result.get("allocated_warehouse"),
         shipment_id=result.get("shipment_id"),
         message=result.get("message", ""),
+    )
+
+
+@router.get("/{cart_id}/payment-session", response_model=CartPaymentSessionResponse)
+def payment_session(
+    cart_id: str,
+    db: Database = Depends(get_db),
+    user: dict = Depends(get_current_user),
+) -> CartPaymentSessionResponse:
+    """Create a Stripe Checkout Session for a cart."""
+    cart = get_cart(db, cart_id)
+    if not cart:
+        raise HTTPException(status_code=404, detail="Cart not found")
+    if user.get("role") == "user" and cart.get("customer_id") != user.get("customer_id"):
+        raise HTTPException(status_code=403, detail="Access denied")
+
+    if cart.get("payment_method") != "stripe":
+        raise HTTPException(status_code=400, detail="Cart is not set for Stripe payment")
+
+    try:
+        session = create_stripe_checkout_session(cart)
+    except ValueError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    return CartPaymentSessionResponse(
+        cart_id=cart_id,
+        session_id=session.get("session_id", ""),
+        checkout_url=session.get("checkout_url", ""),
     )

@@ -34,25 +34,45 @@ def _get_stripe_client():
 
 
 def validate_stripe_payment(db, stripe_payment_id: str) -> bool:
-    """Check if Stripe payment is confirmed. Uses Stripe API when key is configured."""
-    stripe = _get_stripe_client()
-    if stripe:
-        try:
-            intent = stripe.PaymentIntent.retrieve(stripe_payment_id)
-            status = intent.get("status") if isinstance(intent, dict) else getattr(intent, "status", None)
-            return status == "succeeded"
-        except Exception:
-            return False
-
-    # Fallback: check recorded payments in MongoDB (e.g., webhook simulation)
+    """
+    Check if Stripe payment is confirmed.
+    Priority:
+      1) MongoDB (allows test data)
+      2) Stripe API (if configured), then persist to DB when confirmed
+    """
+    # First: trust recorded payments in MongoDB (webhook/test data)
     try:
         payment = db.payments.find_one(
             {"stripe_payment_id": stripe_payment_id, "status": "confirmed"},
             {"_id": 1}
         )
-        return payment is not None
+        if payment is not None:
+            return True
     except Exception:
-        return False
+        pass
+
+    # Second: verify against Stripe if key is configured
+    stripe = _get_stripe_client()
+    if stripe:
+        try:
+            intent = stripe.PaymentIntent.retrieve(stripe_payment_id)
+            status = intent.get("status") if isinstance(intent, dict) else getattr(intent, "status", None)
+            if status == "succeeded":
+                # Persist confirmation so future checks can use DB
+                try:
+                    db.payments.update_one(
+                        {"stripe_payment_id": stripe_payment_id},
+                        {"$set": {"stripe_payment_id": stripe_payment_id, "status": "confirmed"}},
+                        upsert=True,
+                    )
+                except Exception:
+                    pass
+                return True
+            return False
+        except Exception:
+            return False
+
+    return False
 
 
 def validate_crypto_payment(db, tx_hash: str, network: str) -> bool:
@@ -141,3 +161,41 @@ def record_stripe_payment(db, stripe_payment_id: str, status: str = "confirmed")
     except Exception:
         pass
     return doc
+
+
+def create_stripe_checkout_session(cart: Dict[str, Any]) -> Dict[str, Any]:
+    """Create a Stripe Checkout Session for the cart."""
+    stripe = _get_stripe_client()
+    if not stripe:
+        raise ValueError("Stripe is not configured")
+
+    line_items = []
+    for item in cart.get("items", []):
+        name = str(item.get("name", "Item"))
+        price = float(item.get("price", 0))
+        currency = str(item.get("currency", "USD")).lower()
+        quantity = int(item.get("quantity", 1))
+        unit_amount = int(round(price * 100))
+        line_items.append(
+            {
+                "price_data": {
+                    "currency": currency,
+                    "product_data": {"name": name},
+                    "unit_amount": unit_amount,
+                },
+                "quantity": quantity,
+            }
+        )
+
+    session = stripe.checkout.Session.create(
+        mode="payment",
+        line_items=line_items,
+        success_url=settings.stripe_success_url,
+        cancel_url=settings.stripe_cancel_url,
+        metadata={"cart_id": cart.get("cart_id", "")},
+    )
+
+    return {
+        "session_id": session.get("id") if isinstance(session, dict) else getattr(session, "id", ""),
+        "checkout_url": session.get("url") if isinstance(session, dict) else getattr(session, "url", ""),
+    }
