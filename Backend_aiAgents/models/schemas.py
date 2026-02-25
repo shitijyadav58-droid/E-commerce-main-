@@ -162,8 +162,8 @@ class OrderItem(BaseModel):
 
 
 class OrderCreateRequest(BaseModel):
-    sku: str
-    quantity: int
+    sku: Optional[str] = None
+    quantity: Optional[int] = None
     customer_id: Optional[str] = None
     payment_method: str = "cash_on_delivery"  # cash_on_delivery | stripe | eth | matic
     payment_completed: bool = False  # true if Stripe/ETH/Matic payment already confirmed
@@ -217,6 +217,16 @@ class CartPaymentSessionResponse(BaseModel):
     cart_id: str
     checkout_url: str
     session_id: str
+
+
+class CartItemRequest(BaseModel):
+    sku: str
+    quantity: int
+
+
+class CartCreateRequest(BaseModel):
+    items: List[CartItemRequest]
+    payment_method: str = "stripe"
 
 
 class ShipmentTrackingResponse(BaseModel):

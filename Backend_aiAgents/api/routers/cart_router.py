@@ -7,9 +7,15 @@ from pymongo.database import Database
 
 from core.db import get_db
 from core.deps import get_current_user
-from models.schemas import CartResponse, CartItemResponse, CartCheckoutRequest, OrderCreateResponse
-from models.schemas import CartPaymentSessionResponse
-from services.cart_service import get_cart, get_carts_by_customer
+from models.schemas import (
+    CartResponse,
+    CartItemResponse,
+    CartCheckoutRequest,
+    OrderCreateResponse,
+    CartPaymentSessionResponse,
+    CartCreateRequest,
+)
+from services.cart_service import get_cart, get_carts_by_customer, add_to_cart
 from services.order_service import create_order
 from services.payment_service import create_stripe_checkout_session
 
@@ -41,6 +47,44 @@ def get_cart_by_id(
         cart_id=cart["cart_id"],
         customer_id=cart["customer_id"],
         items=items,
+        payment_method=cart.get("payment_method", ""),
+        payment_status=cart.get("payment_status", "pending"),
+    )
+
+
+@router.post("", response_model=CartResponse)
+def create_cart(
+    req: CartCreateRequest,
+    db: Database = Depends(get_db),
+    user: dict = Depends(get_current_user),
+) -> CartResponse:
+    """Create a cart for the authenticated user."""
+    if user.get("role") == "user":
+        customer_id = user.get("customer_id")
+    else:
+        customer_id = user.get("customer_id")
+
+    if not customer_id:
+        raise HTTPException(status_code=400, detail="customer_id is required")
+
+    items = [{"sku": i.sku, "quantity": i.quantity} for i in req.items]
+    cart = add_to_cart(db, customer_id, items, req.payment_method)
+
+    resp_items = [
+        CartItemResponse(
+            sku=it.get("sku", ""),
+            quantity=int(it.get("quantity", 1)),
+            name=it.get("name", ""),
+            price=float(it.get("price", 0)),
+            currency=it.get("currency", "USD"),
+        )
+        for it in cart.get("items", [])
+    ]
+
+    return CartResponse(
+        cart_id=cart["cart_id"],
+        customer_id=cart["customer_id"],
+        items=resp_items,
         payment_method=cart.get("payment_method", ""),
         payment_status=cart.get("payment_status", "pending"),
     )

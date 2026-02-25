@@ -13,6 +13,8 @@ def _resolve_items(req: OrderCreateRequest) -> list[dict]:
     """Build items list from request (multi-item or single sku/quantity)."""
     if req.items:
         return [{"sku": i.sku, "quantity": i.quantity} for i in req.items]
+    if not req.sku or req.quantity is None:
+        raise HTTPException(status_code=400, detail="sku and quantity are required when items are not provided")
     return [{"sku": req.sku, "quantity": req.quantity}]
 
 
