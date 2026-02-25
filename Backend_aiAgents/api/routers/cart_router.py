@@ -151,7 +151,16 @@ def checkout_cart(
         )
     elif payment_method == "stripe":
         if not req.stripe_payment_id:
-            raise HTTPException(status_code=400, detail="stripe_payment_id required for Stripe")
+            session = create_stripe_checkout_session(cart)
+            return OrderCreateResponse(
+                order_id=None,
+                cart_id=cart_id,
+                status="payment_pending",
+                allocated_warehouse=None,
+                shipment_id=None,
+                message="Complete payment to place order.",
+                checkout_url=session.get("checkout_url", ""),
+            )
         result = create_order(
             db, items, cart["customer_id"],
             payment_method=payment_method,
@@ -174,6 +183,7 @@ def checkout_cart(
         allocated_warehouse=result.get("allocated_warehouse"),
         shipment_id=result.get("shipment_id"),
         message=result.get("message", ""),
+        checkout_url=None,
     )
 
 

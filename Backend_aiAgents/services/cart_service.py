@@ -14,6 +14,11 @@ def add_to_cart(
     payment_method: str,
 ) -> Dict[str, Any]:
     """Add items to cart when payment is incomplete. items = [{"sku": str, "quantity": int}]."""
+    # Ensure only one active cart per customer
+    try:
+        db.cart.delete_many({"customer_id": customer_id, "payment_status": "pending"})
+    except Exception:
+        pass
     cart_id = f"CART-{uuid4().hex[:8].upper()}"
 
     # Enrich items with product data (name, price) from catalog

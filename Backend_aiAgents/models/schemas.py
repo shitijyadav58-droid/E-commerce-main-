@@ -179,6 +179,7 @@ class OrderCreateResponse(BaseModel):
     allocated_warehouse: Optional[str] = None
     shipment_id: Optional[str] = None
     message: str = ""  # e.g. "Order confirmed" vs "Added to cart - complete payment to place order"
+    checkout_url: Optional[str] = None
 
 
 class OrderDetailResponse(BaseModel):
