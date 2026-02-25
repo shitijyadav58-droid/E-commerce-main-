@@ -266,6 +266,26 @@ class AIOpsForecastResponse(BaseModel):
     confidence: float
 
 
+class ReorderRunResponse(BaseModel):
+    low_stock_count: int
+    orders_created: int
+    orders: List[Dict[str, Any]]
+
+
+class AISupplyOrderResponse(BaseModel):
+    order_id: str
+    warehouse_code: str
+    sku: str
+    product_name: str
+    quantity: int
+    current_qty: int
+    min_qty: int
+    max_qty: int
+    dealer_email: str
+    status: str
+    created_at: datetime
+
+
 class SignupRequest(BaseModel):
     email: str
     password: str

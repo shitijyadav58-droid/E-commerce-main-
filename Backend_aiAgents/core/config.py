@@ -1,4 +1,4 @@
-﻿from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -22,6 +22,13 @@ class Settings(BaseSettings):
     stripe_webhook_secret: str | None = None
 
     log_level: str = "INFO"
+
+    # SMTP for reorder agent emails
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_from_email: str = "jaysolulab@gmail.com"
 
 
 settings = Settings()

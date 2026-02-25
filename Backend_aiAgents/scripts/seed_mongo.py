@@ -57,6 +57,8 @@ def main():
     catalog_path = DATA / "seed_catalog.json"
     inv_path = DATA / "seed_inventory_by_warehouse.json"
     warehouses_path = DATA / "seed_warehouses.json"
+    dealers_path = DATA / "seed_dealers.json"
+    thresholds_path = DATA / "seed_inventory_thresholds.json"
 
     if warehouses_path.exists():
         warehouses = load_json_array(warehouses_path)
@@ -87,12 +89,38 @@ def main():
     else:
         print(f"Not found: {inv_path}")
 
+    if dealers_path.exists():
+        dealers = load_json_array(dealers_path)
+        for d in dealers:
+            db.dealers.update_one(
+                {"warehouse_code": d["warehouse_code"], "dealer_priority": d["dealer_priority"]},
+                {"$set": d},
+                upsert=True,
+            )
+        print(f"Upserted {len(dealers)} dealer documents.")
+    else:
+        print(f"Not found: {dealers_path}")
+
+    if thresholds_path.exists():
+        thresholds = load_json_array(thresholds_path)
+        for t in thresholds:
+            db.inventory_thresholds.update_one(
+                {"warehouse_code": t["warehouse_code"], "sku": t["sku"]},
+                {"$set": t},
+                upsert=True,
+            )
+        print(f"Upserted {len(thresholds)} inventory_thresholds documents.")
+    else:
+        print(f"Not found: {thresholds_path}")
+
     # Verify: print counts so you can confirm in Compass
     try:
         catalog_count = db.catalog.count_documents({})
         inv_count = db.inventory_by_warehouse.count_documents({})
         warehouses_count = db.warehouses.count_documents({})
-        print(f"Verify: catalog={catalog_count}, inventory_by_warehouse={inv_count}, warehouses={warehouses_count}.")
+        dealers_count = db.dealers.count_documents({})
+        thresholds_count = db.inventory_thresholds.count_documents({})
+        print(f"Verify: catalog={catalog_count}, inventory_by_warehouse={inv_count}, warehouses={warehouses_count}, dealers={dealers_count}, inventory_thresholds={thresholds_count}.")
     except Exception as e:
         print(f"Verify count failed: {e}")
 
