@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from api.routers.product_router import router as product_router
 from api.routers.inventory_router import router as inventory_router
@@ -18,6 +19,13 @@ def create_app() -> FastAPI:
     configure_logging()
 
     app = FastAPI(title="Supply Chain POC")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     app.include_router(product_router)
     app.include_router(inventory_router)
     app.include_router(cart_router)
