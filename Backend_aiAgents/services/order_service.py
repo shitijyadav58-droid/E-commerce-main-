@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from services.payment_service import is_payment_complete
 from services.cart_service import add_to_cart
+from services.customer_data_service import record_customer_item
 
 
 def _allocate_warehouse(db, sku: str, quantity: int) -> str:
@@ -156,6 +157,23 @@ def create_order(
         )
 
         _store_ordered_products(db, order_id, shipment_id, items, allocated_warehouse)
+
+        # Store order + shipment in per-customer collection
+        record_customer_item(db, customer_id, "order", order)
+        shipment_doc = {
+            "shipment_id": shipment_id,
+            "order_id": order_id,
+            "sku": sku,
+            "warehouse_code": allocated_warehouse,
+            "status": "preparing",
+            "location": allocated_warehouse,
+            "updated_at": datetime.now(timezone.utc),
+            "expected_at": datetime.now(timezone.utc),
+            "eta": datetime.now(timezone.utc),
+            "delayed": False,
+            "source": "order_service",
+        }
+        record_customer_item(db, customer_id, "shipment", shipment_doc)
 
     except Exception:
         pass

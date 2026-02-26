@@ -125,12 +125,21 @@ def is_payment_complete(
     return False
 
 
-def build_mock_payment(tx_hash: str) -> Dict[str, Any]:
+def build_mock_payment(payment_id: str) -> Dict[str, Any]:
+    if payment_id.startswith("pi_") or payment_id.startswith("cs_"):
+        return {
+            "payment_id": payment_id,
+            "network": "stripe",
+            "status": "confirmed",
+            "amount": 100.0,
+            "currency": "USD",
+        }
     return {
-        "tx_hash": tx_hash,
+        "payment_id": payment_id,
         "network": "ethereum",
         "status": "confirmed",
-        "amount_eth": 0.02,
+        "amount": 0.02,
+        "currency": "ETH",
     }
 
 
@@ -139,7 +148,9 @@ def record_payment(
     tx_hash: str,
     network: str,
     status: str = "confirmed",
-    amount_eth: float = 0.0,
+    amount: float = 0.0,
+    currency: str = "ETH",
+    customer_id: str | None = None,
 ) -> Dict[str, Any]:
     """Record a crypto payment (ETH/Matic) for validation. Used by webhooks or testing."""
     net = "ethereum" if network.lower() in ("eth", "ethereum") else "matic"
@@ -147,7 +158,9 @@ def record_payment(
         "tx_hash": tx_hash,
         "network": net,
         "status": status,
-        "amount_eth": amount_eth,
+        "amount": amount,
+        "currency": currency,
+        "customer_id": customer_id,
     }
     try:
         db.payments.update_one(
@@ -157,12 +170,32 @@ def record_payment(
         )
     except Exception:
         pass
+    if customer_id:
+        try:
+            from services.customer_data_service import record_customer_item
+            record_customer_item(db, customer_id, "payment", doc)
+        except Exception:
+            pass
     return doc
 
 
-def record_stripe_payment(db, stripe_payment_id: str, status: str = "confirmed") -> Dict[str, Any]:
+def record_stripe_payment(
+    db, 
+    stripe_payment_id: str, 
+    status: str = "confirmed",
+    amount: float = 0.0,
+    currency: str = "USD",
+    customer_id: str | None = None,
+) -> Dict[str, Any]:
     """Record a Stripe payment for validation. Used by webhooks or testing."""
-    doc = {"stripe_payment_id": stripe_payment_id, "status": status}
+    doc = {
+        "stripe_payment_id": stripe_payment_id, 
+        "network": "stripe",
+        "status": status,
+        "amount": amount,
+        "currency": currency,
+        "customer_id": customer_id,
+    }
     try:
         db.payments.update_one(
             {"stripe_payment_id": stripe_payment_id},
@@ -171,6 +204,12 @@ def record_stripe_payment(db, stripe_payment_id: str, status: str = "confirmed")
         )
     except Exception:
         pass
+    if customer_id:
+        try:
+            from services.customer_data_service import record_customer_item
+            record_customer_item(db, customer_id, "payment", doc)
+        except Exception:
+            pass
     return doc
 
 

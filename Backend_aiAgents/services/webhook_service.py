@@ -36,14 +36,43 @@ def handle_stripe_event(db, payload: bytes, signature: str, webhook_secret: str)
         if not stripe_payment_id and isinstance(data_obj, dict):
             stripe_payment_id = data_obj.get("id")
 
+        customer_id = None
+        if isinstance(data_obj, dict):
+            metadata = data_obj.get("metadata") or {}
+            cart_id = metadata.get("cart_id")
+            if cart_id:
+                try:
+                    cart = db.cart.find_one({"cart_id": cart_id}, {"_id": 0})
+                    if cart:
+                        customer_id = cart.get("customer_id")
+                except Exception:
+                    pass
+
         if stripe_payment_id:
             try:
                 db.payments.update_one(
                     {"stripe_payment_id": stripe_payment_id},
-                    {"$set": {"stripe_payment_id": stripe_payment_id, "status": "confirmed"}},
+                    {"$set": {"stripe_payment_id": stripe_payment_id, "status": "confirmed", "customer_id": customer_id}},
                     upsert=True,
                 )
             except Exception:
                 pass
+            if customer_id:
+                try:
+                    from services.customer_data_service import record_customer_item
+                    record_customer_item(
+                        db,
+                        customer_id,
+                        "payment",
+                        {
+                            "stripe_payment_id": stripe_payment_id,
+                            "network": "stripe",
+                            "status": "confirmed",
+                            "amount": 0.0,
+                            "currency": "USD",
+                        },
+                    )
+                except Exception:
+                    pass
 
     return True

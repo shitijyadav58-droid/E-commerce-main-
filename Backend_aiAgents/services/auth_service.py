@@ -24,6 +24,8 @@ def create_user(db, email: str, password: str, name: str | None = None) -> Dict[
         "role": "user",
     }
     db.users.insert_one(user)
+    from services.customer_data_service import ensure_customer_collection
+    ensure_customer_collection(db, customer_id)
     user.pop("password_hash", None)
     return user
 

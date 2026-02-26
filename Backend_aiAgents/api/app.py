@@ -12,6 +12,7 @@ from api.routers.aiops_router import router as aiops_router
 from api.routers.reorder_router import router as reorder_router
 from api.routers.auth_router import router as auth_router
 from api.routers.webhook_router import router as webhook_router
+from api.routers.customer_data_router import router as customer_data_router
 from core.logging import configure_logging
 
 
@@ -37,4 +38,5 @@ def create_app() -> FastAPI:
     app.include_router(reorder_router)
     app.include_router(auth_router)
     app.include_router(webhook_router)
+    app.include_router(customer_data_router)
     return app

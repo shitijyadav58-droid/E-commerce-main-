@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Dict, Any, List
 from uuid import uuid4
+from services.customer_data_service import replace_customer_cart
 
 
 def add_to_cart(
@@ -53,6 +54,10 @@ def add_to_cart(
 
     try:
         db.cart.insert_one(cart)
+    except Exception:
+        pass
+    try:
+        replace_customer_cart(db, customer_id, cart)
     except Exception:
         pass
 

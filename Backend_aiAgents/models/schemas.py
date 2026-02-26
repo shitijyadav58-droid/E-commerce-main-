@@ -250,10 +250,11 @@ class ChatResponse(BaseModel):
 
 
 class PaymentStatusResponse(BaseModel):
-    tx_hash: str
+    payment_id: str
     network: str
     status: str
-    amount_eth: float
+    amount: float
+    currency: str = "USD"
 
 
 class PaymentRecordRequest(BaseModel):
@@ -261,13 +262,18 @@ class PaymentRecordRequest(BaseModel):
     tx_hash: str
     network: str  # eth | matic
     status: str = "confirmed"
-    amount_eth: float = 0.0
+    amount: float = 0.0
+    currency: str = "ETH"
+    customer_id: Optional[str] = None
 
 
 class StripePaymentRecordRequest(BaseModel):
     """Record a Stripe payment for testing / webhook."""
     stripe_payment_id: str
     status: str = "confirmed"
+    amount: float = 0.0
+    currency: str = "USD"
+    customer_id: Optional[str] = None
 
 
 class AIOpsForecastResponse(BaseModel):
