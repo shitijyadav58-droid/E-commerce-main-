@@ -22,6 +22,17 @@ def get_payment_status(db, tx_hash: str) -> Dict[str, Any] | None:
     return None
 
 
+def get_stripe_payment(db, stripe_payment_id: str) -> Dict[str, Any] | None:
+    """Get payment status by Stripe payment intent id."""
+    try:
+        payment = db.payments.find_one({"stripe_payment_id": stripe_payment_id}, {"_id": 0})
+        if payment:
+            return payment
+    except Exception:
+        pass
+    return None
+
+
 def _get_stripe_client():
     if not settings.stripe_secret_key:
         return None
