@@ -29,6 +29,22 @@ def get_customer_order(
     return record
 
 
+@router.get("/{customer_id}/orders")
+def list_customer_orders(
+    customer_id: str,
+    db: Database = Depends(get_db),
+    user: dict = Depends(get_current_user),
+):
+    _authorize(customer_id, user)
+    try:
+        records = list(
+            db[customer_id].find({"_type": "order"}, {"_id": 0}).sort("created_at", -1)
+        )
+    except Exception:
+        records = []
+    return {"orders": records}
+
+
 @router.get("/{customer_id}/shipments/{shipment_id}")
 def get_customer_shipment(
     customer_id: str,
