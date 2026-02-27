@@ -16,6 +16,8 @@ from api.routers.customer_data_router import router as customer_data_router
 from core.logging import configure_logging
 
 
+import utils.transport
+import utils.session
 def create_app() -> FastAPI:
     configure_logging()
 
