@@ -72,6 +72,54 @@ def get_customer_cart(
     return record
 
 
+@router.post("/{customer_id}/cart/checkout")
+def checkout_customer_cart(
+    customer_id: str,
+    db: Database = Depends(get_db),
+    user: dict = Depends(get_current_user),
+):
+    _authorize(customer_id, user)
+    cart = get_customer_record(db, customer_id, "cart", "payment_status", "pending")
+    if not cart:
+        raise HTTPException(status_code=404, detail="Cart not found")
+
+    payment_method = cart.get("payment_method", "stripe")
+    items = [{"sku": it["sku"], "quantity": it["quantity"]} for it in cart.get("items", [])]
+
+    if payment_method == "stripe":
+        from services.payment_service import create_stripe_checkout_session
+        session = create_stripe_checkout_session(cart)
+        return {
+            "cart_id": cart.get("cart_id"),
+            "status": "payment_pending",
+            "checkout_url": session.get("checkout_url", ""),
+            "session_id": session.get("session_id", ""),
+        }
+
+    return {"detail": "Only stripe checkout via per-customer cart is supported"}
+
+
+@router.get("/{customer_id}/cart/payment-session")
+def customer_cart_payment_session(
+    customer_id: str,
+    db: Database = Depends(get_db),
+    user: dict = Depends(get_current_user),
+):
+    _authorize(customer_id, user)
+    cart = get_customer_record(db, customer_id, "cart", "payment_status", "pending")
+    if not cart:
+        raise HTTPException(status_code=404, detail="Cart not found")
+    if cart.get("payment_method") != "stripe":
+        raise HTTPException(status_code=400, detail="Cart is not set for Stripe payment")
+    from services.payment_service import create_stripe_checkout_session
+    session = create_stripe_checkout_session(cart)
+    return {
+        "cart_id": cart.get("cart_id"),
+        "session_id": session.get("session_id", ""),
+        "checkout_url": session.get("checkout_url", ""),
+    }
+
+
 @router.get("/{customer_id}/payments/{payment_id}")
 def get_customer_payment(
     customer_id: str,

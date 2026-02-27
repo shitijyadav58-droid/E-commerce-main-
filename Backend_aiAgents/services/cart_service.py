@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Dict, Any, List
 from uuid import uuid4
-from services.customer_data_service import replace_customer_cart
+from services.customer_data_service import replace_customer_cart, get_customer_record
 
 
 def add_to_cart(
@@ -53,10 +53,6 @@ def add_to_cart(
     }
 
     try:
-        db.cart.insert_one(cart)
-    except Exception:
-        pass
-    try:
         replace_customer_cart(db, customer_id, cart)
     except Exception:
         pass
@@ -67,8 +63,8 @@ def add_to_cart(
 def get_cart(db, cart_id: str) -> Dict[str, Any] | None:
     """Get cart by cart_id."""
     try:
-        cart = db.cart.find_one({"cart_id": cart_id}, {"_id": 0})
-        return cart
+        # Search across customer collections is expensive; this path is no longer supported.
+        return None
     except Exception:
         pass
     return None
@@ -77,6 +73,7 @@ def get_cart(db, cart_id: str) -> Dict[str, Any] | None:
 def get_carts_by_customer(db, customer_id: str) -> List[Dict[str, Any]]:
     """Get all pending carts for a customer."""
     try:
-        return list(db.cart.find({"customer_id": customer_id, "payment_status": "pending"}, {"_id": 0}))
+        cart = get_customer_record(db, customer_id, "cart", "payment_status", "pending")
+        return [cart] if cart else []
     except Exception:
         return []

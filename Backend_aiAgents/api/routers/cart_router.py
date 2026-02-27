@@ -28,9 +28,7 @@ def get_cart_by_id(
     db: Database = Depends(get_db),
     user: dict = Depends(get_current_user),
 ) -> CartResponse:
-    cart = get_cart(db, cart_id)
-    if not cart:
-        raise HTTPException(status_code=404, detail="Cart not found")
+    raise HTTPException(status_code=410, detail="Cart is stored per-customer. Use /api/{customer_id}/cart")
     if user.get("role") == "user" and cart.get("customer_id") != user.get("customer_id"):
         raise HTTPException(status_code=403, detail="Access denied")
     items = [
@@ -131,9 +129,8 @@ def checkout_cart(
     user: dict = Depends(get_current_user),
 ) -> OrderCreateResponse:
     """Complete payment for a cart and create order + shipment."""
-    cart = get_cart(db, cart_id)
-    if not cart:
-        raise HTTPException(status_code=404, detail="Cart not found")
+    # cart_id lookup not supported; use per-customer cart endpoint
+    raise HTTPException(status_code=410, detail="Use /api/{customer_id}/cart/checkout")
     if user.get("role") == "user" and cart.get("customer_id") != user.get("customer_id"):
         raise HTTPException(status_code=403, detail="Access denied")
 
@@ -194,22 +191,4 @@ def payment_session(
     user: dict = Depends(get_current_user),
 ) -> CartPaymentSessionResponse:
     """Create a Stripe Checkout Session for a cart."""
-    cart = get_cart(db, cart_id)
-    if not cart:
-        raise HTTPException(status_code=404, detail="Cart not found")
-    if user.get("role") == "user" and cart.get("customer_id") != user.get("customer_id"):
-        raise HTTPException(status_code=403, detail="Access denied")
-
-    if cart.get("payment_method") != "stripe":
-        raise HTTPException(status_code=400, detail="Cart is not set for Stripe payment")
-
-    try:
-        session = create_stripe_checkout_session(cart)
-    except ValueError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
-
-    return CartPaymentSessionResponse(
-        cart_id=cart_id,
-        session_id=session.get("session_id", ""),
-        checkout_url=session.get("checkout_url", ""),
-    )
+    raise HTTPException(status_code=410, detail="Use /api/{customer_id}/cart/payment-session")
