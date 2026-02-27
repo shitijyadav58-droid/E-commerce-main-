@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pymongo.database import Database
 
 from core.db import get_db
-from core.deps import get_current_user
+from core.deps import get_current_user, require_admin
 from models.schemas import OrderCreateRequest, OrderCreateResponse, OrderDetailResponse
 from services.order_service import create_order, get_order
 
@@ -84,3 +84,35 @@ def detail(
         shipment_id=order.get("shipment_id", ""),
         payment_status=order.get("payment_status", "pending"),
     )
+
+
+@router.get("", response_model=list[OrderDetailResponse])
+def list_orders(
+    db: Database = Depends(get_db),
+    _admin: dict = Depends(require_admin),
+) -> list[OrderDetailResponse]:
+    """Admin-only: list all orders."""
+    orders = list(db.orders.find({}, {"_id": 0}).sort("created_at", -1))
+    result: list[OrderDetailResponse] = []
+    for order in orders:
+        items = order.get("items")
+        if items:
+            sku = items[0]["sku"] if items else ""
+            quantity = sum(i.get("quantity", 0) for i in items)
+        else:
+            sku = order.get("sku", "")
+            quantity = int(order.get("quantity", 0))
+
+        result.append(
+            OrderDetailResponse(
+                order_id=order["order_id"],
+                sku=sku,
+                quantity=quantity,
+                customer_id=order["customer_id"],
+                status=order["status"],
+                allocated_warehouse=order["allocated_warehouse"],
+                shipment_id=order.get("shipment_id", ""),
+                payment_status=order.get("payment_status", "pending"),
+            )
+        )
+    return result

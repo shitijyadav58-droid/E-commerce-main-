@@ -11,11 +11,8 @@ env/
 .venv/
 
 # Environment variables
-.env
-.env.*
 
 # IDE
-.vscode/
 .idea/
 
 # OS
@@ -35,3 +32,8 @@ node_modules/
 
 # Docker
 *.env.local
+temp_auto_push.bat
+temp_interactive_push.bat
+.gitignore
+branch_structure.json
+config.bat
